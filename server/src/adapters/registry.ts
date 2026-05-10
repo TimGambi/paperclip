@@ -47,6 +47,20 @@ import {
   models as openCodeModels,
 } from "@paperclipai/adapter-opencode-local";
 import {
+  detectModel as detectOpenRouterModel,
+  execute as openRouterExecute,
+  listOpenRouterModels,
+  listSkills as listOpenRouterSkills,
+  sessionCodec as openRouterSessionCodec,
+  syncSkills as syncOpenRouterSkills,
+  testEnvironment as openRouterTestEnvironment,
+} from "@paperclipai/adapter-openrouter/server";
+import {
+  agentConfigurationDoc as openRouterAgentConfigurationDoc,
+  models as openRouterModels,
+  type as openRouterType,
+} from "@paperclipai/adapter-openrouter";
+import {
   execute as openclawGatewayExecute,
   testEnvironment as openclawGatewayTestEnvironment,
 } from "@paperclipai/adapter-openclaw-gateway/server";
@@ -164,6 +178,84 @@ const openCodeLocalAdapter: ServerAdapterModule = {
   agentConfigurationDoc: openCodeAgentConfigurationDoc,
 };
 
+const openRouterAdapter: ServerAdapterModule = {
+  type: openRouterType,
+  execute: openRouterExecute,
+  testEnvironment: openRouterTestEnvironment,
+  listSkills: listOpenRouterSkills,
+  syncSkills: syncOpenRouterSkills,
+  sessionCodec: openRouterSessionCodec,
+  models: openRouterModels,
+  listModels: listOpenRouterModels,
+  supportsLocalAgentJwt: true,
+  agentConfigurationDoc: openRouterAgentConfigurationDoc,
+  detectModel: detectOpenRouterModel,
+  getConfigSchema: () => ({
+    fields: [
+      {
+        key: "apiKey",
+        label: "OpenRouter API Key",
+        type: "text",
+        required: true,
+        hint: "Get your key at https://openrouter.ai/keys",
+      },
+      {
+        key: "model",
+        label: "Model",
+        type: "combobox",
+        required: true,
+        default: "openrouter/auto",
+        hint: "Select a model or use openrouter/auto for auto-routing.",
+        options: openRouterModels.map((model) => ({
+          label: model.label,
+          value: model.id,
+        })),
+      },
+      {
+        key: "systemPrompt",
+        label: "System Prompt",
+        type: "textarea",
+      },
+      {
+        key: "temperature",
+        label: "Temperature",
+        type: "number",
+        default: 0.7,
+        hint: "Sampling temperature from 0 to 2.",
+      },
+      {
+        key: "maxTokens",
+        label: "Max Tokens",
+        type: "number",
+        default: 4096,
+      },
+      {
+        key: "stream",
+        label: "Enable Streaming",
+        type: "toggle",
+        default: true,
+      },
+      {
+        key: "reasoning",
+        label: "Enable Reasoning",
+        type: "toggle",
+        default: false,
+        hint: "Only works with models that support extended reasoning.",
+      },
+      {
+        key: "route",
+        label: "Routing Strategy",
+        type: "select",
+        default: "fallback",
+        options: [
+          { label: "Fallback", value: "fallback" },
+          { label: "No Fallback", value: "no-fallback" },
+        ],
+      },
+    ],
+  }),
+};
+
 const piLocalAdapter: ServerAdapterModule = {
   type: "pi_local",
   execute: piExecute,
@@ -207,6 +299,7 @@ function registerBuiltInAdapters() {
     claudeLocalAdapter,
     codexLocalAdapter,
     openCodeLocalAdapter,
+    openRouterAdapter,
     piLocalAdapter,
     cursorLocalAdapter,
     geminiLocalAdapter,

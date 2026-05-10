@@ -4,6 +4,8 @@ import { printCodexStreamEvent } from "@paperclipai/adapter-codex-local/cli";
 import { printCursorStreamEvent } from "@paperclipai/adapter-cursor-local/cli";
 import { printGeminiStreamEvent } from "@paperclipai/adapter-gemini-local/cli";
 import { printOpenCodeStreamEvent } from "@paperclipai/adapter-opencode-local/cli";
+import { formatEvent as formatOpenRouterEvent } from "@paperclipai/adapter-openrouter/cli";
+import { type as openRouterType } from "@paperclipai/adapter-openrouter";
 import { printPiStreamEvent } from "@paperclipai/adapter-pi-local/cli";
 import { printOpenClawGatewayStreamEvent } from "@paperclipai/adapter-openclaw-gateway/cli";
 import { processCLIAdapter } from "./process/index.js";
@@ -22,6 +24,14 @@ const codexLocalCLIAdapter: CLIAdapterModule = {
 const openCodeLocalCLIAdapter: CLIAdapterModule = {
   type: "opencode_local",
   formatStdoutEvent: printOpenCodeStreamEvent,
+};
+
+const openRouterCLIAdapter: CLIAdapterModule = {
+  type: openRouterType,
+  formatStdoutEvent: (line, debug) => {
+    const formatted = formatOpenRouterEvent(line, { verbose: debug });
+    if (formatted) console.log(formatted);
+  },
 };
 
 const piLocalCLIAdapter: CLIAdapterModule = {
@@ -49,6 +59,7 @@ const adaptersByType = new Map<string, CLIAdapterModule>(
     claudeLocalCLIAdapter,
     codexLocalCLIAdapter,
     openCodeLocalCLIAdapter,
+    openRouterCLIAdapter,
     piLocalCLIAdapter,
     cursorLocalCLIAdapter,
     geminiLocalCLIAdapter,
