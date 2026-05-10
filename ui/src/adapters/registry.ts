@@ -5,6 +5,8 @@ import { codexLocalUIAdapter } from "./codex-local";
 import { cursorLocalUIAdapter } from "./cursor";
 import { geminiLocalUIAdapter } from "./gemini-local";
 import { openCodeLocalUIAdapter } from "./opencode-local";
+import { parseStdout as parseOpenRouterStdout } from "@paperclipai/adapter-openrouter/ui";
+import { label as openRouterLabel, type as openRouterType } from "@paperclipai/adapter-openrouter";
 import { piLocalUIAdapter } from "./pi-local";
 import { openClawGatewayUIAdapter } from "./openclaw-gateway";
 import { hermesLocalUIAdapter } from "./hermes-local";
@@ -12,6 +14,49 @@ import { processUIAdapter } from "./process";
 import { httpUIAdapter } from "./http";
 import { loadDynamicParser, invalidateDynamicParser, setDynamicParserResultNotifier } from "./dynamic-loader";
 import { SchemaConfigFields, buildSchemaAdapterConfig } from "./schema-config-fields";
+import type { TranscriptEntry } from "./types";
+
+function parseOpenRouterStdoutLine(line: string, ts: string): TranscriptEntry[] {
+  return parseOpenRouterStdout(line).map((entry) => {
+    if (entry.type === "thinking") {
+      return { kind: "thinking", ts, text: entry.content };
+    }
+    if (entry.type === "tool_call") {
+      const match = entry.content.match(/^([^(]+)\((.*)\)$/s);
+      return {
+        kind: "tool_call",
+        ts,
+        name: match?.[1] || "tool",
+        input: match?.[2] || entry.content,
+        toolUseId: typeof entry.metadata?.toolCallId === "string" ? entry.metadata.toolCallId : undefined,
+      };
+    }
+    if (entry.type === "tool_result") {
+      return {
+        kind: "tool_result",
+        ts,
+        toolUseId: typeof entry.metadata?.toolCallId === "string" ? entry.metadata.toolCallId : "openrouter-tool",
+        content: entry.content,
+        isError: false,
+      };
+    }
+    if (entry.type === "error") {
+      return { kind: "stderr", ts, text: entry.content };
+    }
+    if (entry.type === "info") {
+      return { kind: "system", ts, text: entry.content };
+    }
+    return { kind: "assistant", ts, text: entry.content };
+  });
+}
+
+const openRouterUIAdapter: UIAdapterModule = {
+  type: openRouterType,
+  label: openRouterLabel,
+  parseStdoutLine: parseOpenRouterStdoutLine,
+  ConfigFields: SchemaConfigFields,
+  buildAdapterConfig: buildSchemaAdapterConfig,
+};
 
 const uiAdapters: UIAdapterModule[] = [];
 const adaptersByType = new Map<string, UIAdapterModule>();
@@ -56,6 +101,7 @@ function registerBuiltInUIAdapters() {
     geminiLocalUIAdapter,
     hermesLocalUIAdapter,
     openCodeLocalUIAdapter,
+    openRouterUIAdapter,
     piLocalUIAdapter,
     cursorLocalUIAdapter,
     openClawGatewayUIAdapter,
